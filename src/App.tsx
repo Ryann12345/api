@@ -190,7 +190,7 @@ function App() {
 
       <main className="flex-1 overflow-hidden p-4">
         <div className="h-full grid grid-cols-12 gap-4">
-          <div className="col-span-3 flex flex-col min-h-0">
+          <div className="col-span-3 h-full overflow-hidden">
             <EventList
               events={events}
               onEventClick={handleEventClick}
@@ -198,53 +198,57 @@ function App() {
             />
           </div>
 
-          <div className="col-span-6 flex flex-col min-h-0 gap-4">
-            <div className="flex gap-2 shrink-0">
-              <button
-                onClick={() => setActiveTab('map')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'map' ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/50' : 'bg-dark-border text-gray-400 hover:text-white'}`}
-              >
-                🗺️ 地图视图
-              </button>
-              <button
-                onClick={() => setActiveTab('statistics')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'statistics' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/50' : 'bg-dark-border text-gray-400 hover:text-white'}`}
-              >
-                📊 统计分析
-              </button>
-            </div>
+          <div className="col-span-6 h-full overflow-y-auto pr-2">
+            <div className="flex flex-col gap-4">
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setActiveTab('map')}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'map' ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/50' : 'bg-dark-border text-gray-400 hover:text-white'}`}
+                >
+                  🗺️ 地图视图
+                </button>
+                <button
+                  onClick={() => setActiveTab('statistics')}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'statistics' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/50' : 'bg-dark-border text-gray-400 hover:text-white'}`}
+                >
+                  📊 统计分析
+                </button>
+              </div>
 
-            <div className="flex-1 min-h-0">
-              {activeTab === 'map' ? (
-                <Map
-                  events={events}
-                  vehicles={vehicles}
-                  onEventClick={handleMapEventClick}
-                  selectedEventId={selectedEvent?.id}
-                />
-              ) : (
-                <Statistics data={statistics} />
-              )}
-            </div>
+              <div style={{ minHeight: '400px' }}>
+                {activeTab === 'map' ? (
+                  <Map
+                    events={events}
+                    vehicles={vehicles}
+                    onEventClick={handleMapEventClick}
+                    selectedEventId={selectedEvent?.id}
+                  />
+                ) : (
+                  <Statistics data={statistics} />
+                )}
+              </div>
 
-            <div className="grid grid-cols-2 gap-4 shrink-0" style={{ height: '260px' }}>
-              <RiskAlerts alerts={riskAlerts} />
-              <VehicleStatus vehicles={vehicles} />
+              <div className="grid grid-cols-2 gap-4" style={{ height: '260px' }}>
+                <RiskAlerts alerts={riskAlerts} />
+                <VehicleStatus vehicles={vehicles} />
+              </div>
             </div>
           </div>
 
-          <div className="col-span-3 flex flex-col min-h-0 gap-4">
-            <div className="flex-1 min-h-0">
-              <EventDetail
-                event={selectedEvent}
-                vehicles={vehicles}
-                onDispatchVehicle={handleDispatchVehicle}
-                onUpdateProgress={handleUpdateProgress}
-              />
-            </div>
+          <div className="col-span-3 h-full overflow-y-auto pr-2">
+            <div className="flex flex-col gap-4">
+              <div style={{ minHeight: '450px' }}>
+                <EventDetail
+                  event={selectedEvent}
+                  vehicles={vehicles}
+                  onDispatchVehicle={handleDispatchVehicle}
+                  onUpdateProgress={handleUpdateProgress}
+                />
+              </div>
 
-            <div className="shrink-0" style={{ height: '280px' }}>
-              <DispatchRecords records={dispatchRecords} vehicles={vehicles} />
+              <div style={{ height: '280px' }}>
+                <DispatchRecords records={dispatchRecords} vehicles={vehicles} />
+              </div>
             </div>
           </div>
         </div>
