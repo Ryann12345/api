@@ -28,7 +28,7 @@ function App() {
   const [events, setEvents] = React.useState<EmergencyEvent[]>(mockEvents);
   const [vehicles, setVehicles] = React.useState<Vehicle[]>(mockVehicles);
   const [dispatchRecords, setDispatchRecords] = React.useState<DispatchRecordType[]>(mockDispatchRecords);
-  const [riskAlerts, setRiskAlerts] = React.useState<RiskAlert[]>(mockRiskAlerts);
+  const [riskAlerts] = React.useState<RiskAlert[]>(mockRiskAlerts);
   const [statistics] = React.useState<StatisticsType>(mockStatistics);
   
   const [selectedEvent, setSelectedEvent] = React.useState<EmergencyEvent | null>(null);
@@ -47,34 +47,41 @@ function App() {
   };
 
   const handleDispatchVehicle = (eventId: string, vehicleId: string) => {
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    
     setEvents(prevEvents =>
       prevEvents.map(event => {
         if (event.id === eventId) {
           const newStatus: EventStatus = event.status === 'new' ? 'dispatched' : event.status;
-          return {
+          const updatedEvent = {
             ...event,
             assignedVehicles: [...event.assignedVehicles, vehicleId],
             status: newStatus
           };
+          
+          if (selectedEvent?.id === eventId) {
+            setSelectedEvent(updatedEvent);
+          }
+          
+          return updatedEvent;
         }
         return event;
       })
     );
 
     setVehicles(prevVehicles =>
-      prevVehicles.map(vehicle => {
-        if (vehicle.id === vehicleId) {
+      prevVehicles.map(v => {
+        if (v.id === vehicleId) {
           return {
-            ...vehicle,
+            ...v,
             status: 'dispatched' as VehicleStatusType,
             currentEventId: eventId
           };
         }
-        return vehicle;
+        return v;
       })
     );
 
-    const vehicle = vehicles.find(v => v.id === vehicleId);
     const newRecord: DispatchRecordType = {
       id: `REC-${Date.now().toString().slice(-6)}`,
       eventId,
@@ -84,18 +91,6 @@ function App() {
       notes: `${vehicle?.name || vehicleId} 已派单前往 ${eventId}`
     };
     setDispatchRecords(prev => [newRecord, ...prev]);
-
-    if (selectedEvent?.id === eventId) {
-      setSelectedEvent(prev => {
-        if (!prev) return null;
-        const newStatus: EventStatus = prev.status === 'new' ? 'dispatched' : prev.status;
-        return {
-          ...prev,
-          assignedVehicles: [...prev.assignedVehicles, vehicleId],
-          status: newStatus
-        };
-      });
-    }
   };
 
   const handleUpdateProgress = (eventId: string, progress: number) => {
@@ -108,63 +103,50 @@ function App() {
           } else if (progress > 0 && event.status === 'dispatched') {
             newStatus = 'processing';
           }
-          return {
+          
+          const updatedEvent = {
             ...event,
             progress,
             status: newStatus
           };
+
+          if (selectedEvent?.id === eventId) {
+            setSelectedEvent(updatedEvent);
+          }
+
+          if (progress === 100) {
+            setVehicles(prevVehicles =>
+              prevVehicles.map(v => {
+                if (event.assignedVehicles.includes(v.id)) {
+                  return {
+                    ...v,
+                    status: 'returning' as VehicleStatusType,
+                    currentEventId: null
+                  };
+                }
+                return v;
+              })
+            );
+
+            setDispatchRecords(prevRecords =>
+              prevRecords.map(record => {
+                if (record.eventId === eventId && record.status !== 'completed') {
+                  return {
+                    ...record,
+                    status: 'completed' as const,
+                    notes: `${record.notes} - 任务完成`
+                  };
+                }
+                return record;
+              })
+            );
+          }
+
+          return updatedEvent;
         }
         return event;
       })
     );
-
-    if (progress === 100) {
-      const event = events.find(e => e.id === eventId);
-      if (event) {
-        setVehicles(prevVehicles =>
-          prevVehicles.map(vehicle => {
-            if (event.assignedVehicles.includes(vehicle.id)) {
-              return {
-                ...vehicle,
-                status: 'returning' as VehicleStatusType,
-                currentEventId: null
-              };
-            }
-            return vehicle;
-          })
-        );
-
-        setDispatchRecords(prevRecords =>
-          prevRecords.map(record => {
-            if (record.eventId === eventId && record.status !== 'completed') {
-              return {
-                ...record,
-                status: 'completed' as const,
-                notes: `${record.notes} - 任务完成`
-              };
-            }
-            return record;
-          })
-        );
-      }
-    }
-
-    if (selectedEvent?.id === eventId) {
-      setSelectedEvent(prev => {
-        if (!prev) return null;
-        let newStatus: EventStatus = prev.status;
-        if (progress === 100) {
-          newStatus = 'resolved';
-        } else if (progress > 0 && prev.status === 'dispatched') {
-          newStatus = 'processing';
-        }
-        return {
-          ...prev,
-          progress,
-          status: newStatus
-        };
-      });
-    }
   };
 
   React.useEffect(() => {
@@ -198,7 +180,7 @@ function App() {
   }, [events]);
 
   return (
-    <div className="min-h-screen bg-dark-bg text-white flex flex-col">
+    <div className="h-screen bg-dark-bg text-white flex flex-col overflow-hidden">
       <Header
         activeEvents={activeEvents.length}
         criticalEvents={criticalEvents.length}
@@ -206,20 +188,18 @@ function App() {
         availableVehicles={availableVehicles.length}
       />
 
-      <main className="flex-1 p-4 overflow-hidden">
+      <main className="flex-1 overflow-hidden p-4">
         <div className="h-full grid grid-cols-12 gap-4">
-          <div className="col-span-3 flex flex-col gap-4">
-            <div className="flex-1" style={{ minHeight: 0 }}>
-              <EventList
-                events={events}
-                onEventClick={handleEventClick}
-                selectedEventId={selectedEvent?.id}
-              />
-            </div>
+          <div className="col-span-3 flex flex-col min-h-0">
+            <EventList
+              events={events}
+              onEventClick={handleEventClick}
+              selectedEventId={selectedEvent?.id}
+            />
           </div>
 
-          <div className="col-span-6 flex flex-col gap-4">
-            <div className="flex gap-2">
+          <div className="col-span-6 flex flex-col min-h-0 gap-4">
+            <div className="flex gap-2 shrink-0">
               <button
                 onClick={() => setActiveTab('map')}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'map' ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/50' : 'bg-dark-border text-gray-400 hover:text-white'}`}
@@ -234,7 +214,7 @@ function App() {
               </button>
             </div>
 
-            <div className="flex-1" style={{ minHeight: 0 }}>
+            <div className="flex-1 min-h-0">
               {activeTab === 'map' ? (
                 <Map
                   events={events}
@@ -247,14 +227,14 @@ function App() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4" style={{ height: '280px' }}>
+            <div className="grid grid-cols-2 gap-4 shrink-0" style={{ height: '260px' }}>
               <RiskAlerts alerts={riskAlerts} />
               <VehicleStatus vehicles={vehicles} />
             </div>
           </div>
 
-          <div className="col-span-3 flex flex-col gap-4">
-            <div className="flex-1" style={{ minHeight: 0 }}>
+          <div className="col-span-3 flex flex-col min-h-0 gap-4">
+            <div className="flex-1 min-h-0">
               <EventDetail
                 event={selectedEvent}
                 vehicles={vehicles}
@@ -263,7 +243,7 @@ function App() {
               />
             </div>
 
-            <div style={{ height: '320px', minHeight: 0 }}>
+            <div className="shrink-0" style={{ height: '280px' }}>
               <DispatchRecords records={dispatchRecords} vehicles={vehicles} />
             </div>
           </div>
